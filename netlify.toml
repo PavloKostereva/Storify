@@ -5,11 +5,97 @@
 
 
 [functions]
-  external_node_modules = ["express"]
   node_bundler = "esbuild"
-  
+
+# Edge-rendered detail pages
+[[edge_functions]]
+  path = "/l/*"
+  function = "listing"
+
+# Edge-rendered static pages for SEO
+[[edge_functions]]
+  path = "/browse"
+  function = "browse"
+
+[[edge_functions]]
+  path = "/how-it-works"
+  function = "howItWorks"
+
+[[edge_functions]]
+  path = "/profile"
+  function = "profile"
+
+[[edge_functions]]
+  path = "/support"
+  function = "support"
+
+[[edge_functions]]
+  path = "/terms"
+  function = "terms"
+
+[[edge_functions]]
+  path = "/transport"
+  function = "transport"
+
+[[edge_functions]]
+  path = "/user"
+  function = "user"
+
 [[redirects]]
   force = true
   from = "/api/*"
   status = 200
   to = "/.netlify/functions/api/:splat"
+
+[[redirects]]
+  from = "/sitemap.xml"
+  to = "/.netlify/functions/api/sitemap.xml"
+  status = 200
+
+[[redirects]]
+  from = "/robots.txt"
+  to = "/.netlify/functions/api/robots.txt"
+  status = 200
+
+# Ensure static assets are served directly (before SPA fallback)
+[[redirects]]
+  from = "/*.png"
+  to = "/:splat"
+  status = 200
+  force = false
+
+[[redirects]]
+  from = "/*.jpg"
+  to = "/:splat"
+  status = 200
+  force = false
+
+[[redirects]]
+  from = "/*.jpeg"
+  to = "/:splat"
+  status = 200
+  force = false
+
+[[redirects]]
+  from = "/*.svg"
+  to = "/:splat"
+  status = 200
+  force = false
+
+[[redirects]]
+  from = "/*.ico"
+  to = "/:splat"
+  status = 200
+  force = false
+
+[[redirects]]
+  from = "/*.webp"
+  to = "/:splat"
+  status = 200
+  force = false
+
+# SPA fallback for client-side routing
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

@@ -1,0 +1,12 @@
+echo "🔍 Running pre-push build check..."
+
+# Build check - ensures project compiles
+# This can be skipped with: git push --no-verify
+echo "Building project..."
+pnpm build || {
+  echo "❌ Build failed!"
+  echo "💡 Tip: You can skip this check with 'git push --no-verify' (not recommended)"
+  exit 1
+}
+
+echo "✅ Build check passed!"

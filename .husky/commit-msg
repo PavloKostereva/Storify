@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# Commit-msg hook disabled - allows any commit message format
+exit 0

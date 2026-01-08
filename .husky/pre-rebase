@@ -1,0 +1,14 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+echo "⚠️  You are about to rebase. Make sure you understand the implications."
+echo "💡 Tip: Consider using 'git pull --rebase' instead of manual rebase when possible"
+
+# Allow rebase to continue (you can add checks here if needed)
+# For example, prevent rebasing main/master branches:
+# branch=$(git symbolic-ref --short HEAD)
+# if [ "$branch" = "main" ] || [ "$branch" = "master" ]; then
+#   echo "❌ Rebase is not allowed on $branch branch"
+#   exit 1
+# fi
+

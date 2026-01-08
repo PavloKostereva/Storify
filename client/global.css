@@ -5,6 +5,42 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Map popup: transparent content and no tip for cleaner look */
+.maplibregl-popup.custom-map-popup {
+  z-index: 10000 !important;
+}
+.maplibregl-popup.custom-map-popup .maplibregl-popup-content {
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  border: none !important;
+}
+.maplibregl-popup.custom-map-popup .maplibregl-popup-close-button {
+  display: none !important;
+}
+.maplibregl-popup.custom-map-popup .maplibregl-popup-tip {
+  display: none !important;
+}
+
+/* Clean default MapLibre marker button outline */
+.maplibregl-marker button {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* User location marker should be below popups */
+.user-location-marker {
+  z-index: 100 !important;
+}
+
+.mapboxgl-ctrl,
+.mapboxgl-ctrl-attrib,
+.maplibregl-ctrl,
+.maplibregl-ctrl-attrib,
+.custom-mapbox-attribution {
+  z-index: 1 !important;
+}
+
 @layer base {
   /**
    * Tailwind CSS theme
@@ -13,88 +49,84 @@
   */
   :root {
     --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    --foreground: 240 10% 4%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 240 10% 4%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    --popover-foreground: 240 10% 4%;
 
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 258 90% 60%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 258 24% 96%;
+    --secondary-foreground: 258 60% 20%;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --muted: 220 15% 96%;
+    --muted-foreground: 215 16% 25%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --accent: 270 50% 96%;
+    --accent-foreground: 258 60% 20%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
+    --border: 220 14% 91%;
+    --input: 220 14% 91%;
+    --ring: 258 90% 60%;
 
     --radius: 0.5rem;
 
+    --brand: 258 90% 60%;
+
     --sidebar-background: 0 0% 98%;
-
-    --sidebar-foreground: 240 5.3% 26.1%;
-
-    --sidebar-primary: 240 5.9% 10%;
-
+    --sidebar-foreground: 240 5% 26%;
+    --sidebar-primary: 258 90% 60%;
     --sidebar-primary-foreground: 0 0% 98%;
-
-    --sidebar-accent: 240 4.8% 95.9%;
-
-    --sidebar-accent-foreground: 240 5.9% 10%;
-
+    --sidebar-accent: 258 24% 96%;
+    --sidebar-accent-foreground: 258 60% 20%;
     --sidebar-border: 220 13% 91%;
-
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-ring: 258 90% 60%;
   }
 
   .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
+    --background: 240 10% 6%;
+    --foreground: 0 0% 98%;
 
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
+    --card: 240 10% 6%;
+    --card-foreground: 0 0% 98%;
 
-    --popover: 222.2 84% 4.9%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 240 10% 6%;
+    --popover-foreground: 0 0% 98%;
 
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
+    --primary: 258 90% 70%;
+    --primary-foreground: 260 60% 12%;
 
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 240 6% 12%;
+    --secondary-foreground: 0 0% 98%;
 
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
+    --muted: 240 6% 12%;
+    --muted-foreground: 215 20% 65%;
 
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 258 30% 16%;
+    --accent-foreground: 0 0% 98%;
 
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 0 0% 98%;
 
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
+    --border: 240 6% 18%;
+    --input: 240 6% 18%;
+    --ring: 258 90% 70%;
+
+    --sidebar-background: 240 6% 10%;
+    --sidebar-foreground: 0 0% 98%;
+    --sidebar-primary: 258 90% 70%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-accent: 258 30% 16%;
+    --sidebar-accent-foreground: 0 0% 98%;
+    --sidebar-border: 240 6% 18%;
+    --sidebar-ring: 258 90% 70%;
   }
 }
 
@@ -103,7 +135,78 @@
     @apply border-border;
   }
 
+  html,
+  body,
+  #root {
+    max-width: 100vw;
+    overflow-x: hidden;
+  }
   body {
     @apply bg-background text-foreground;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
+}
+
+@layer components {
+  @keyframes fadeUp {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .fade-up {
+    animation: fadeUp 220ms ease both;
+  }
+
+  /* Custom styling for Mapbox popups we create with className 'custom-map-popup' */
+  .mapboxgl-popup.custom-map-popup {
+    z-index: 1000 !important;
+  }
+  .mapboxgl-popup.custom-map-popup .mapboxgl-popup-content {
+    /* blue rounded frame */
+    background: linear-gradient(180deg, #1e40af, #2563eb) !important;
+    padding: 6px !important;
+    border-radius: 12px !important;
+    box-shadow: 0 12px 30px rgba(2, 6, 23, 0.6) !important;
+    overflow: visible !important;
+  }
+
+  .mapboxgl-popup.custom-map-popup .mapboxgl-popup-tip {
+    display: none !important;
+  }
+
+  /* Ensure inner content (our injected div) has no extra spacing and remains dark */
+  .mapboxgl-popup.custom-map-popup .mapboxgl-popup-content > div {
+    background: rgba(15, 23, 42, 0.95) !important;
+    color: #fff !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+  }
+}
+
+/* Hide Mapbox attribution */
+.mapboxgl-ctrl-attrib,
+.mapboxgl-ctrl-logo,
+.custom-mapbox-attribution {
+  display: none !important;
+}
+
+/* Hide map controls when modal is open */
+body:has([data-radix-portal]) #map-fullscreen-controls {
+  display: none !important;
+}
+
+/* Hide scrollbar utility */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
 }

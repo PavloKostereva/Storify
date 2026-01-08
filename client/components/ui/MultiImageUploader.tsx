@@ -1,0 +1,311 @@
+import React, { useCallback, useState, useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
+import { X, Upload, Plus } from "lucide-react";
+import { cn, generateUUID } from "@/lib/utils";
+import SecureImage from "@/components/ui/SecureImage";
+import { useApiMutation } from "@/hooks/useApiQuery";
+
+type PhotoItem = {
+  id: string;
+  url: string;
+  storagePath?: string;
+  uploading?: boolean;
+};
+
+type Props = {
+  value?: PhotoItem[];
+  onChange: (photos: PhotoItem[]) => void;
+  maxPhotos?: number;
+  className?: string;
+};
+
+export default function MultiImageUploader({
+  value = [],
+  onChange,
+  maxPhotos = 10,
+  className,
+}: Props) {
+  const { t } = useTranslation();
+  const [uploading, setUploading] = useState(false);
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const [urlInput, setUrlInput] = useState("");
+
+  const MAX_BYTES = 25 * 1024 * 1024; // 25MB
+
+  // React Query mutation for uploading image
+  interface UploadResponse {
+    path?: string;
+    url?: string;
+    error?: string;
+  }
+
+  const uploadMutation = useApiMutation<
+    UploadResponse,
+    { filename: string; mime: string; data: string }
+  >("/upload-listing-photo", "POST");
+
+  const doUpload = useCallback(
+    async (file: File): Promise<PhotoItem | null> => {
+      try {
+        if (file.size > MAX_BYTES) {
+          throw new Error(t("user.fileTooLarge"));
+        }
+
+        // Process image: resize, add watermark, and optimize
+        const { processImageWithWatermark } = await import(
+          "@/lib/image-watermark"
+        );
+        const { blob, mimeType, extension } = await processImageWithWatermark(
+          file,
+          1600,
+          0.85,
+        );
+
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(String(fr.result || ""));
+          fr.onerror = () => reject(new Error(t("user.failedToReadBlob")));
+          fr.readAsDataURL(blob);
+        });
+
+        // Update filename with correct extension
+        const baseName = file.name.replace(/\.[^/.]+$/, "");
+        const newFileName = `${baseName}${extension}`;
+
+        const js = await uploadMutation.mutateAsync({
+          filename: newFileName,
+          mime: mimeType,
+          data: dataUrl,
+        });
+
+        if (!js?.path) {
+          throw new Error(js?.error || t("user.uploadFailed"));
+        }
+
+        return {
+          id: generateUUID(),
+          url: js.url || "",
+          storagePath: js.path,
+        };
+      } catch (err: unknown) {
+        console.error("Upload error:", err);
+        throw err;
+      }
+    },
+    [t, MAX_BYTES, uploadMutation],
+  );
+
+  const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    // console.log("Files selected:", files.length);
+    // console.log("Current photos count:", value.length);
+
+    const newFiles = Array.from(files).slice(0, maxPhotos - value.length);
+    if (newFiles.length === 0) {
+      toast.error(t("user.maxPhotosReached", { max: maxPhotos }));
+      return;
+    }
+
+    // console.log("Files to upload:", newFiles.length);
+
+    setUploading(true);
+    const newPhotos: PhotoItem[] = [];
+    const tempPhotos: PhotoItem[] = [];
+
+    // Add temporary uploading items
+    for (const file of newFiles) {
+      const tempPhoto: PhotoItem = {
+        id: generateUUID(),
+        url: URL.createObjectURL(file),
+        uploading: true,
+      };
+      tempPhotos.push(tempPhoto);
+    }
+
+    // Update with temporary items
+    const initialValue = [...value, ...tempPhotos];
+    // console.log("Setting initial value with temp photos:", initialValue);
+    onChange(initialValue);
+
+    try {
+      let currentValue = initialValue;
+
+      for (let i = 0; i < newFiles.length; i++) {
+        const file = newFiles[i];
+        const tempPhoto = tempPhotos[i];
+
+        try {
+          const uploaded = await doUpload(file);
+          if (uploaded) {
+            newPhotos.push(uploaded);
+            // Update the temporary item in current value
+            currentValue = currentValue.map((photo) =>
+              photo.id === tempPhoto.id ? uploaded : photo,
+            );
+            onChange([...currentValue]);
+          }
+        } catch (err: unknown) {
+          console.error(`Failed to upload ${file.name}:`, err);
+          const errorMessage = err instanceof Error ? err.message : String(err);
+          toast.error(`${file.name}: ${errorMessage}`);
+          // Remove the failed temporary item
+          currentValue = currentValue.filter(
+            (photo) => photo.id !== tempPhoto.id,
+          );
+          onChange([...currentValue]);
+        }
+      }
+
+      if (newPhotos.length > 0) {
+        // console.log("Successfully uploaded photos:", newPhotos);
+        toast.success(t("user.photosUploaded", { count: newPhotos.length }));
+      }
+    } finally {
+      setUploading(false);
+      try {
+        (e.target as HTMLInputElement).value = "";
+      } catch {}
+    }
+  };
+
+  const importFromUrl = async () => {
+    if (!urlInput.trim()) return;
+
+    setUploading(true);
+    try {
+      // Validate URL
+      new URL(urlInput);
+
+      const newPhoto: PhotoItem = {
+        id: generateUUID(),
+        url: urlInput.trim(),
+      };
+
+      onChange([...value, newPhoto]);
+      setUrlInput("");
+      toast.success(t("user.photoAdded"));
+    } catch {
+      toast.error(t("user.invalidUrl"));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const removePhoto = (id: string) => {
+    onChange(value.filter((photo) => photo.id !== id));
+  };
+
+  const pickFiles = () => {
+    fileRef.current?.click();
+  };
+
+  const canAddMore = value.length < maxPhotos;
+
+  return (
+    <div className={cn("space-y-4", className)}>
+      {/* Photo Grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        {value.map((photo) => (
+          <div key={photo.id} className="relative group">
+            <div className="aspect-square rounded-lg overflow-hidden bg-muted">
+              {photo.uploading ? (
+                <div className="w-full h-full flex items-center justify-center">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                </div>
+              ) : (
+                <SecureImage
+                  src={photo.url}
+                  alt=""
+                  className="w-full h-full object-cover"
+                />
+              )}
+            </div>
+            <Button
+              variant="destructive"
+              size="sm"
+              className="absolute -top-2 -right-2 h-6 w-6 rounded-full p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+              onClick={() => removePhoto(photo.id)}
+              disabled={photo.uploading}
+            >
+              <X className="h-3 w-3" />
+            </Button>
+          </div>
+        ))}
+
+        {/* Add Photo Button */}
+        {canAddMore && (
+          <div
+            className="aspect-square rounded-lg border-2 border-dashed border-muted-foreground/25 flex items-center justify-center hover:border-muted-foreground/50 transition-colors cursor-pointer"
+            onClick={pickFiles}
+          >
+            <div className="text-center">
+              <Plus className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+              <p className="text-sm text-muted-foreground">
+                {t("user.addPhoto")}
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Upload Controls */}
+      <div className="space-y-3">
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          onChange={onFileChange}
+          disabled={!canAddMore || uploading}
+        />
+
+        <div className="flex gap-2">
+          <Button
+            onClick={pickFiles}
+            disabled={!canAddMore || uploading}
+            className="flex-1"
+          >
+            <Upload className="h-4 w-4 mr-2" />
+            {uploading ? t("user.uploading") : t("user.uploadPhotos")}
+          </Button>
+        </div>
+
+        {/* URL Import */}
+        <div className="space-y-2">
+          <div className="text-sm text-muted-foreground">
+            {t("user.importFromUrl")}
+          </div>
+          <div className="flex gap-2">
+            <Input
+              value={urlInput}
+              onChange={(e) => setUrlInput(e.target.value)}
+              placeholder={t("user.addFileUrl")}
+              disabled={!canAddMore || uploading}
+            />
+            <Button
+              onClick={importFromUrl}
+              disabled={!canAddMore || uploading || !urlInput.trim()}
+            >
+              {t("user.import")}
+            </Button>
+          </div>
+        </div>
+
+        {/* Info */}
+        <div className="text-xs text-muted-foreground">
+          {t("user.photosInfo", {
+            current: value.length,
+            max: maxPhotos,
+            maxSize: "25MB",
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

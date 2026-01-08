@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+echo "🔄 Post-merge: Checking for dependency updates..."
+
+# Check if package.json or pnpm-lock.yaml changed
+if git diff-tree -r --name-only --no-commit-id ORIG_HEAD HEAD | grep -qE "(package\.json|pnpm-lock\.yaml)"; then
+  echo "📦 Dependencies may have changed, running pnpm install..."
+  pnpm install
+fi
+
+echo "✅ Post-merge complete"
+
